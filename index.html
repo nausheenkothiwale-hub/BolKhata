@@ -1,0 +1,170 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BolKhata | Your Business, Just a Conversation Away</title>
+<style>
+:root{--green:#176b50;--dark:#123e32;--cream:#f7f8f3;--orange:#ef9d48;--muted:#718078}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);font-family:Arial,sans-serif;color:#20352c}
+header{background:var(--dark);color:white;padding:22px 6%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:800}.tag{font-size:12px;color:#c5ded2;margin-top:4px}
+.lang{padding:9px;border-radius:9px;border:1px solid #ddd;background:white}
+main{max-width:1050px;margin:28px auto;padding:0 18px}
+h1{font-size:27px;margin-bottom:5px}.sub{color:var(--muted);margin-top:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:24px 0}
+.stat,.panel{background:white;border:1px solid #e7ece7;border-radius:16px;padding:19px}
+.stat small{color:var(--muted)}.number{font-size:27px;font-weight:800;margin-top:9px;color:var(--dark)}
+.panel{margin-bottom:18px}.panel h2{font-size:18px;margin:0 0 14px}
+.voice{text-align:center;background:#e8f2ec;border:1px dashed #a8c8b4;border-radius:14px;padding:22px}
+.mic{width:72px;height:72px;border-radius:50%;border:0;background:var(--green);color:white;font-size:30px;cursor:pointer}
+.mic:disabled{opacity:.5}.hint{font-size:13px;color:var(--muted);margin:12px 0}
+button,.btn{cursor:pointer;border:0;border-radius:9px;padding:11px 16px;font-weight:700}
+.primary{background:var(--green);color:white}.secondary{background:#edf2ed;color:var(--dark)}
+input,select{padding:12px;border:1px solid #d7dfd8;border-radius:9px;width:100%;font-size:15px;background:white}
+.fields{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.status{font-size:13px;color:var(--green);min-height:20px;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #edf0ed}
+th{color:var(--muted);font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:20px}
+.amount{font-weight:700;color:#a45d19}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:650px){.stats{grid-template-columns:1fr}.fields{grid-template-columns:1fr}header{padding:18px}.number{font-size:24px}table{font-size:12px}th,td{padding:9px 4px}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="logo">BolKhata</div><div class="tag">Your Business, Just a Conversation Away</div></div>
+ <select class="lang" id="language" aria-label="Language">
+  <option value="hi-IN">हिन्दी</option><option value="mr-IN">मराठी</option><option value="en-IN">English</option>
+ </select>
+</header>
+<main>
+ <h1>Namaste! Welcome to your Khata.</h1>
+ <p class="sub">Record udhaar transactions simply by speaking.</p>
+ <section class="stats">
+  <div class="stat"><small>Total outstanding</small><div class="number" id="total">₹0</div></div>
+  <div class="stat"><small>Customers</small><div class="number" id="customers">0</div></div>
+  <div class="stat"><small>Transactions</small><div class="number" id="count">0</div></div>
+ </section>
+
+ <section class="panel">
+  <h2>🎙️ Add a voice transaction</h2>
+  <div class="voice">
+   <button class="mic" id="mic" title="Start speaking">🎙️</button>
+   <p><strong>Tap the microphone and speak</strong></p>
+   <p class="hint">Example: "Ramesh ko 650 rupaye udhaar diya, Friday ko dega."</p>
+   <div class="status" id="status">Choose your language and tap the microphone.</div>
+  </div>
+  <div class="field" style="margin-top:14px">
+   <label>Recognised speech — you can edit this</label>
+   <input id="transcript" placeholder="Your spoken transaction will appear here">
+  </div>
+  <div class="actions">
+   <button class="primary" id="extract">Extract transaction details</button>
+   <button class="secondary" id="clear">Clear</button>
+  </div>
+  <div class="fields">
+   <div class="field"><label>Customer name</label><input id="customer" placeholder="e.g. Ramesh"></div>
+   <div class="field"><label>Amount (₹)</label><input id="amount" type="number" min="1" placeholder="e.g. 650"></div>
+   <div class="field"><label>Due date / note</label><input id="due" placeholder="e.g. Friday"></div>
+   <div class="field"><label>Transaction type</label><select id="type"><option value="credit">Udhaar given (credit)</option><option value="payment">Payment received</option></select></div>
+  </div>
+  <div class="actions">
+   <button class="primary" id="save">Confirm and save transaction</button>
+  </div>
+  <p class="hint">Please verify the name, amount and due date before saving.</p>
+ </section>
+
+ <section class="panel">
+  <h2>📒 Customer ledger</h2>
+  <div id="ledger"><div class="empty">No transactions yet. Add your first udhaar entry above.</div></div>
+ </section>
+ <section class="panel">
+  <h2>Recent transactions</h2>
+  <div id="history"><div class="empty">Your transaction history will appear here.</div></div>
+ </section>
+</main>
+<footer>BolKhata Prototype · Built for the Wispr × Scaler Hackathon · Demo data stays in this browser</footer>
+<script>
+const $=id=>document.getElementById(id);
+let transactions=[];
+try{transactions=JSON.parse(localStorage.getItem("bolkhata_transactions")||"[]")}catch(e){transactions=[]}
+
+function money(n){return "₹"+Number(n||0).toLocaleString("en-IN")}
+function speak(message){
+ if("speechSynthesis" in window){
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(message);
+  u.lang=$("language").value;speechSynthesis.speak(u);
+ }
+}
+function saveData(){localStorage.setItem("bolkhata_transactions",JSON.stringify(transactions));render()}
+function parseDetails(){
+ const text=$("transcript").value.trim();
+ if(!text){$("status").textContent="Please speak or type a transaction first.";return}
+ const amountMatch=text.match(/(?:₹|rs\.?|rupees?|रुपये|रुपया|रु\.?)?\s*([\d,]+)\s*(?:रुपये|रुपया|rs\.?|rupees?)?/i);
+ const amount=amountMatch?Number(amountMatch[1].replace(/,/g,"")):"";
+ let name="";
+ const patterns=[
+  /(?:to|for)\s+([a-z][a-z ]{1,25}?)(?:\s+(?:ko|₹|rs|rupees|rupaye|udhaar|credit|on|by)\b)/i,
+  /^([a-z][a-z ]{1,20}?)\s+(?:ko|ला|ने)\b/i,
+  /([a-z][a-z ]{1,20}?)\s+(?:ko|ला)\s+[\d,]+/i
+ ];
+ for(const p of patterns){const m=text.match(p);if(m){name=m[1].trim();break}}
+ if(!name){const m=text.match(/(?:for|to)\s+([a-z]+)/i);if(m)name=m[1]}
+ $("customer").value=name;
+ $("amount").value=amount;
+ const dueMatch=text.match(/(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|कल|आज|सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)/i);
+ $("due").value=dueMatch?dueMatch[1]:"";
+ $("type").value=/(received|paid back|payment received|जमा|मिळाले)/i.test(text)?"payment":"credit";
+ $("status").textContent="Details extracted. Please check and correct them before saving.";
+}
+function render(){
+ const total=transactions.reduce((s,t)=>s+(t.type==="credit"?t.amount:-t.amount),0);
+ const names=[...new Set(transactions.map(t=>t.customer.toLowerCase()))];
+ $("total").textContent=money(total);$("customers").textContent=names.length;$("count").textContent=transactions.length;
+ if(!transactions.length){
+  $("ledger").innerHTML='<div class="empty">No transactions yet. Add your first udhaar entry above.</div>';
+  $("history").innerHTML='<div class="empty">Your transaction history will appear here.</div>';return;
+ }
+ const ledger={};
+ transactions.forEach(t=>{const k=t.customer;ledger[k]=(ledger[k]||0)+(t.type==="credit"?t.amount:-t.amount)});
+ $("ledger").innerHTML="<table><thead><tr><th>Customer</th><th>Balance</th></tr></thead><tbody>"+
+ Object.entries(ledger).map(([n,v])=>`<tr><td>${escapeHtml(n)}</td><td class="amount">${money(v)}</td></tr>`).join("")+"</tbody></table>";
+ $("history").innerHTML="<table><thead><tr><th>Customer</th><th>Type</th><th>Amount</th><th>Due</th></tr></thead><tbody>"+
+ [...transactions].reverse().map(t=>`<tr><td>${escapeHtml(t.customer)}</td><td>${t.type==="credit"?"Udhaar":"Payment"}</td><td>${money(t.amount)}</td><td>${escapeHtml(t.due||"—")}</td></tr>`).join("")+"</tbody></table>";
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("extract").onclick=parseDetails;
+$("clear").onclick=()=>{["transcript","customer","amount","due"].forEach(id=>$(id).value="");$("status").textContent="Cleared. Ready for another transaction."};
+$("save").onclick=()=>{
+ const customer=$("customer").value.trim(),amount=Number($("amount").value),due=$("due").value.trim();
+ if(!customer||!Number.isFinite(amount)||amount<=0){$("status").textContent="Please enter a customer name and a valid amount.";return}
+ const transaction={customer,amount,due,type:$("type").value,date:new Date().toISOString()};
+ transactions.push(transaction);saveData();
+ $("status").textContent="Transaction saved successfully!";
+ speak(`${customer}, ${amount} rupees, ${transaction.type==="credit"?"udhaar recorded":"payment recorded"}.`);
+ ["transcript","customer","amount","due"].forEach(id=>$(id).value="");
+};
+let recognition=null;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){
+ recognition=new SpeechRecognition();recognition.continuous=false;recognition.interimResults=false;
+ recognition.onstart=()=>{$("mic").textContent="⏺️";$("status").textContent="Listening... Speak your transaction."};
+ recognition.onresult=e=>{$("transcript").value=e.results[0][0].transcript;$("status").textContent="Speech captured. Now extract and verify the details."};
+ recognition.onerror=e=>{$("status").textContent="Voice recognition issue: "+e.error+". You can type your transaction instead."};
+ recognition.onend=()=>{$("mic").textContent="🎙️"};
+ $("mic").onclick=()=>{try{recognition.lang=$("language").value;recognition.start()}catch(e){$("status").textContent="Please wait a moment and try again."}};
+}else{
+ $("mic").disabled=true;$("status").textContent="Voice recognition is not supported in this browser. Please use Chrome or Edge, or type your transaction.";
+}
+render();
+</script>
+</body>
+</html>
